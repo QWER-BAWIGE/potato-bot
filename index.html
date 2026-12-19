@@ -5,7 +5,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>감자봇 AI (5.8MB 초저전력)</title>
-  <script>
+    <script>
+    // http://로 접속 시 보안 캐시(getDirectory) 사용을 위해 https://로 자동 전환
+    if (location.protocol === "http:" && location.hostname !== "localhost") {
+      location.replace("https:" + location.href.substring(location.protocol.length));
+    }
+
     window.APP_CONFIG = {
       MODEL_URL: "https://potato-bot.minesweeper-online47254610.workers.dev/potato-6m-Q8_0.gguf",
       GOOGLE_FORM_ID: "1FAIpQLSfkUx8TqzTWpKHi9s6smcIaZ87pDSe9IsROM-pLCC9PIKlB_A",
