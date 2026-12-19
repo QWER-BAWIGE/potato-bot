@@ -152,25 +152,20 @@
       });
     }
 
-    function addBubble(role, text) {
+        function addBubble(role, text) {
       const row = document.createElement("div");
       row.className = `msg-row ${role}`;
-
       if (role === "bot") {
         const av = document.createElement("div");
         av.className = "avatar";
-        av.textContent = "🥔";
+        av.innerHTML = `<svg viewBox="0 0 120 120" width="32" height="32"><ellipse cx="60" cy="68" rx="34" ry="27" fill="#d4a373" stroke="#3e2723" stroke-width="5"/><rect x="43" y="34" width="6" height="14" rx="2" fill="#e67e22" stroke="#3e2723" stroke-width="3"/><rect x="71" y="34" width="6" height="14" rx="2" fill="#95a5a6" stroke="#3e2723" stroke-width="3"/><path d="M46 34 C46 18, 74 18, 74 34" fill="none" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="65" r="3.5" fill="#3e2723"/><circle cx="71" cy="65" r="3.5" fill="#3e2723"/><path d="M55 74 Q60 77 65 74" fill="none" stroke="#3e2723" stroke-width="3.5" stroke-linecap="round"/></svg>`;
         row.appendChild(av);
       }
-
       const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = text;
-
+      bubble.className = "bubble"; bubble.textContent = text;
       row.appendChild(bubble);
       chatBox.appendChild(row);
       scrollToBottom();
-
       return bubble;
     }
 
