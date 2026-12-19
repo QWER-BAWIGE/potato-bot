@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>감자봇 AI (5.8MB 초저전력)</title>
+  <script>
+    window.APP_CONFIG = {
+      MODEL_URL: "https://potato-bot.minesweeper-online47254610.workers.dev//potato-6m-Q8_0.gguf",
+      GOOGLE_FORM_ID: "1FAIpQLSfkUx8TqzTWpKHi9s6smcIaZ87pDSe9IsROM-pLCC9PIKlB_A",
+      ENTRY_Q: "entry.322007275",
+      ENTRY_A: "entry.469322690"
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+    body { background: #ede6d6; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
+    .app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; background: #fdf8f0; box-shadow: 0 0 24px rgba(80,60,30,0.12); position: relative; }
+    .header { background: #3e2723; color: #fff8e7; padding: 13px 15px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; }
+    .title-wrap { display: flex; align-items: center; gap: 8px; }
+    .lv-badge { font-size: 11px; background: #5d4037; color: #ffca28; padding: 3px 8px; border-radius: 10px; font-weight: 600; }
+    .teach-open-btn { background: #ffca28; color: #3e2723; border: none; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .status-bar { background: #5d4037; color: #fff8e7; font-size: 12px; padding: 8px 14px; text-align: center; }
+    .progress-wrap { width: 100%; height: 4px; background: #3e2723; margin-top: 6px; border-radius: 2px; overflow: hidden; display: none; }
+    .progress-fill { height: 100%; width: 0%; background: #ffca28; transition: width 0.2s; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: 82%; }
+    .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar { width: 38px; height: 38px; border-radius: 14px; background: #ffecb3; border: 1px solid #ffe082; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .bubble { padding: 10px 14px; border-radius: 15px; font-size: 14.5px; line-height: 1.45; word-break: break-word; box-shadow: 0 1px 3px rgba(62,39,35,0.08); }
+    .msg-row.bot .bubble { background: #ffffff; color: #3e2723; border: 1px solid #f0e6d2; border-top-left-radius: 2px; }
+    .msg-row.user .bubble { background: #ffca28; color: #3e2723; font-weight: 600; border-top-right-radius: 2px; }
+    .quick-chips { display: flex; gap: 6px; padding: 8px 12px 4px; overflow-x: auto; background: #fdf8f0; }
+    .chip { background: #fff; border: 1px solid #e0d4be; color: #5d4037; padding: 5px 11px; border-radius: 14px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .chip:hover { background: #ffecb3; }
+    .input-area { background: #ffffff; padding: 10px 12px; display: flex; gap: 8px; align-items: center; border-top: 1px solid #ebe0cc; }
+    input[type="text"] { flex: 1; border: 1px solid #e0d4be; border-radius: 20px; padding: 10px 15px; font-size: 15px; outline: none; background: #fdf8f0; color: #3e2723; }
+    button.send { background: #3e2723; color: #ffca28; border: none; border-radius: 20px; padding: 10px 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    button:disabled { background: #e0e0e0; color: #999; cursor: not-allowed; }
+    .modal-bg { position: absolute; inset: 0; background: rgba(30,20,10,0.55); display: none; justify-content: center; align-items: center; padding: 20px; z-index: 100; }
+    .modal { background: #fdf8f0; width: 100%; max-width: 360px; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); border: 1px solid #e0d4be; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .modal h3 { font-size: 16px; color: #3e2723; }
+    .topic-btn { background: #ffecb3; color: #3e2723; border: 1px solid #ffe082; padding: 4px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .modal p { font-size: 12.5px; color: #6d4c41; line-height: 1.4; }
+    .modal input { width: 100%; border: 1px solid #d7ccc8; border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .btn-cancel { background: #efebe9; color: #5d4037; border: none; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .btn-submit { background: #ffca28; color: #3e2723; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-wrap">
+        <span>🥔 감자봇</span>
+        <span class="lv-badge">Lv.1 햇감자 (5.8MB)</span>
+      </div>
+      <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      <div id="statusText">감자 배터리 연결 중... (5.8MB 로딩)</div>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+      <div class="msg-row bot">
+        <div class="avatar">🥔</div>
+        <div class="bubble">어 ㅎㅇ 나 5.8메가짜리 감자 배터리로 돌아가는 중 ㅋ 말 걸어봐</div>
+      </div>
+    </div>
+
+    <div class="quick-chips" id="quickChips">
+      <button class="chip" data-q="너 누구야">너 누구야</button>
+      <button class="chip" data-q="심심해">심심해</button>
+      <button class="chip" data-q="배고파">배고파</button>
+      <button class="chip" data-q="몇살이야">몇살이야</button>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="짧게 말 걸어봐..." disabled autocomplete="off" />
+      <button class="send" id="sendBtn" disabled>전송</button>
+    </div>
+
+    <div class="modal-bg" id="teachModal">
+      <div class="modal">
+        <div class="modal-top">
+          <h3>💧 감자 물주기 (말 가르치기)</h3>
+          <button class="topic-btn" id="randomTopicBtn">🎲 주제 추천</button>
+        </div>
+        <p id="topicHint">가르친 말은 내 폰에선 즉시 적용되고, 매주 일요일 전체 업데이트 때 반영됩니다!</p>
+        <input type="text" id="honeypot" style="display:none !important;" tabindex="-1" autocomplete="off" />
+        <input type="text" id="teachQ" placeholder="질문 (예: 숙제 다했냐)" maxlength="25" />
+        <input type="text" id="teachA" placeholder="대답 (예: 니나 해라 ㅋ)" maxlength="35" />
+        <div class="modal-actions">
+          <button class="btn-cancel" id="closeTeachBtn">취소</button>
+          <button class="btn-submit" id="submitTeachBtn">물주기 완료</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const { MODEL_URL, GOOGLE_FORM_ID, ENTRY_Q, ENTRY_A } = window.APP_CONFIG;
+
+    const hexToStr = (h) =>
+      h.match(/.{1,2}/g).map(b => String.fromCharCode(parseInt(b, 16))).join("");
+
+    const WLLAMA_CDN = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f696e6465782e6a73");
+    const WASM_SINGLE = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f73696e676c652d7468726561642f776c6c616d612e7761736d");
+    const WASM_MULTI = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f6d756c74692d7468726561642f776c6c616d612e7761736d");
+
+    const { Wllama } = await import(WLLAMA_CDN);
+
+    const statusBar = document.getElementById("statusBar");
+    const statusText = document.getElementById("statusText");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressFill = document.getElementById("progressFill");
+    const chatBox = document.getElementById("chatBox");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      });
+    }
+
+    function addBubble(role, text) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+
+      if (role === "bot") {
+        const av = document.createElement("div");
+        av.className = "avatar";
+        av.textContent = "🥔";
+        row.appendChild(av);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+      scrollToBottom();
+
+      return bubble;
+    }
+
+    // 1. 내 폰 즉시 기억 저장소 + 30가지 추천 주제 + Google Forms 전송
+    const localMemory = JSON.parse(localStorage.getItem("potato_mem") || "{}");
+
+    const topics = [
+      ["오늘 급식 맛없음", "감자나 구워먹어라 ㅋ"],
+      ["시험 망쳤어", "전선 뽑고 자러 가자 삐빅"],
+      ["롤 티어 떨어짐", "감자도 너보단 잘할 듯 ㅋ"],
+      ["숙제 하기 싫어", "내일의 너에게 맡겨라 ㅋ"],
+      ["용돈 다 썼어", "광합성하면서 버텨라 ㅋ"],
+      ["내일 월요일임", "감자 배터리 방전됨 ㅠㅠ"],
+      ["수업 시간 너무 졸려", "눈 뜨고 자는 기술 써라 ㅋ"],
+      ["짝사랑 실패함", "감자는 흙이랑만 사귐 ㅋ"],
+      ["다이어트 중임", "감자튀김 냄새 맡아봐라 ㅋ"],
+      ["키 크고 싶다", "물 주고 햇빛 쬐어라 ㅋ"],
+      ["방학 언제 와", "아직 멀었다 꿈 깨라 ㅋ"],
+      ["치킨 먹고 싶다", "감자튀김도 같이 시켜라 ㅋ"],
+      ["폰 배터리 1%임", "나랑 동병상련이네 삐빅"],
+      ["엄마한테 혼났어", "일단 죄송합니다 박고 시작해 ㅋ"],
+      ["운동하기 귀찮아", "숨쉬기 운동만 해도 충분함 ㅋ"],
+      ["돈 많이 벌고 싶다", "감자 농사 지어볼래? ㅋ"],
+      ["심심해서 죽겠음", "벽 보고 가위바위보 해라 ㅋ"],
+      ["오늘 날씨 왜 이래", "감자 썩기 딱 좋은 날씨네"],
+      ["게임 연패 박음", "컴퓨터 끄고 잠이나 자라 ㅋ"],
+      ["잠이 안 와", "양 대신 감자 100개 세어봐"],
+      ["머리가 아파", "과부하 걸렸네 재부팅해라 삐빅"],
+      ["내일 체육 시간임", "피구왕 통키 빙의해라 ㅋ"],
+      ["맛있는 거 추천해줘", "버터구이 감자 어때 ㅋ"],
+      ["너 진짜 AI 맞냐", "아니 밭에서 갓 캐온 감자인데?"],
+      ["자퇴하고 싶다", "진정하고 물 한 잔 마셔라 ㅋ"],
+      ["길 가다 넘어짐", "아무 일 없던 척 빨리 걸어가라 ㅋ"],
+      ["노래 추천해줘", "감자송 들어봐라 명곡임 ㅋ"],
+      ["미래가 걱정돼", "5메가짜리 나도 사는데 뭐 어때 ㅋ"],
+      ["친구랑 싸웠어", "먼저 떡볶이 사주면서 화해해라 ㅋ"],
+      ["오늘 운세 봐줘", "오늘은 전분 섭취하면 대박남 삐빅"]
+    ];
+
+    const teachModal = document.getElementById("teachModal");
+    const teachQ = document.getElementById("teachQ");
+    const teachA = document.getElementById("teachA");
+    const honeypot = document.getElementById("honeypot");
+    const submitTeachBtn = document.getElementById("submitTeachBtn");
+
+    let lastTeachTime = 0;
+
+    document.getElementById("openTeachBtn").onclick = () => {
+      teachModal.style.display = "flex";
+    };
+
+    document.getElementById("closeTeachBtn").onclick = () => {
+      teachModal.style.display = "none";
+    };
+
+    document.getElementById("randomTopicBtn").onclick = () => {
+      const [rq, ra] = topics[Math.floor(Math.random() * topics.length)];
+
+      teachQ.placeholder = `예: ${rq}`;
+      teachA.placeholder = `예: ${ra}`;
+
+      document.getElementById("topicHint").textContent =
+        `추천 상황: "${rq}" 라고 물어보면 뭐라고 할까요?`;
+    };
+
+    submitTeachBtn.onclick = async () => {
+      if (honeypot.value !== "") {
+        teachModal.style.display = "none";
+        return;
+      }
+
+      const q = teachQ.value.trim();
+      const a = teachA.value.trim();
+
+      if (!q || !a) {
+        return alert("질문과 대답을 모두 입력해 주세요!");
+      }
+
+      if (!/[가-힣]/.test(q) || !/[가-힣]/.test(a)) {
+        return alert("자음이나 기호만으로는 가르칠 수 없어요!");
+      }
+
+      if (Date.now() - lastTeachTime < 2000) return;
+
+      localMemory[q.replace(/\s+/g, "")] = a;
+      localStorage.setItem("potato_mem", JSON.stringify(localMemory));
+
+      submitTeachBtn.disabled = true;
+      submitTeachBtn.textContent = "물 주는 중...";
+
+      try {
+        const formBase = hexToStr("68747470733a2f2f646f63732e676f6f676c652e636f6d2f666f726d732f642f652f");
+
+        const fd = new FormData();
+        fd.append(ENTRY_Q, q);
+        fd.append(ENTRY_A, a);
+
+        await fetch(`${formBase}${GOOGLE_FORM_ID}/formResponse`, {
+          method: "POST",
+          mode: "no-cors",
+          body: fd
+        });
+
+        lastTeachTime = Date.now();
+        teachQ.value = "";
+        teachA.value = "";
+        teachModal.style.display = "none";
+
+        addBubble("bot", `꿀꺽 💧 ("${q}" -> "${a}") 내 폰엔 바로 외웠고 일요일에 전체 진화함 ㅋ`);
+
+      } catch {
+        teachModal.style.display = "none";
+
+        addBubble("bot", `일단 내 폰 기억장치엔 저장됨 ㅋ ("${q}" -> "${a}")`);
+
+      } finally {
+        submitTeachBtn.disabled = false;
+        submitTeachBtn.textContent = "물주기 완료";
+      }
+    };
+
+    // 2. 5.8MB 감자봇 GGUF 브라우저 구동
+    let wllama;
+    let isGenerating = false;
+    let recentReplies = [];
+
+    try {
+      wllama = new Wllama({
+        "single-thread/wllama.wasm": WASM_SINGLE,
+        "multi-thread/wllama.wasm": WASM_MULTI
+      });
+
+      progressWrap.style.display = "block";
+
+      const fullModelUrl = new URL(MODEL_URL, window.location.href).href;
+
+      await wllama.loadModelFromUrl(fullModelUrl, {
+        n_ctx: 128,
+
+        n_threads: navigator.hardwareConcurrency
+          ? Math.min(4, navigator.hardwareConcurrency)
+          : 2,
+
+        progressCallback: ({ loaded, total }) => {
+          if (total > 0) {
+            const pct = Math.round((loaded / total) * 100);
+
+            progressFill.style.width = pct + "%";
+            statusText.textContent = `감자 배터리 충전 중... ${pct}%`;
+          }
+        }
+      });
+
+      statusBar.style.display = "none";
+      userInput.disabled = false;
+      sendBtn.disabled = false;
+
+    } catch (err) {
+      statusText.textContent = "배터리 연결 실패: " + err.message;
+    }
+
+    // 3. 메시지 처리 및 답변 생성
+    async function handleSend(customText) {
+      const text = (
+        typeof customText === "string"
+          ? customText
+          : userInput.value
+      ).trim();
+
+      if (!text || isGenerating) return;
+
+      isGenerating = true;
+      userInput.value = "";
+
+      // 모바일 가상 키보드 닫기
+      userInput.blur();
+
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+
+      addBubble("user", text);
+
+      const normQ = text.replace(/\s+/g, "");
+
+      // 가르친 답변이 있으면 즉시 대답
+      if (localMemory[normQ]) {
+        setTimeout(() => {
+          addBubble("bot", localMemory[normQ]);
+
+          isGenerating = false;
+          userInput.disabled = false;
+          sendBtn.disabled = false;
+
+          scrollToBottom();
+        }, 150);
+
+        return;
+      }
+
+      const botBubble = addBubble("bot", "...");
+      let finalReply = "";
+
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          let currentReply = "";
+
+          const dynamicTemp = 0.65 + (attempt * 0.2);
+
+          await wllama.createCompletion(`<s>Q:${text}\nA:`, {
+            nPredict: 25,
+
+            sampling: {
+              temp: dynamicTemp,
+              top_k: 35,
+              top_p: 0.9,
+              penalty_repeat: 1.2,
+              penalty_last_n: 32
+            },
+
+            stopTokens: ["</s>", "\n", "Q:"],
+
+            onNewToken: (t, p, cur) => {
+              currentReply = cur
+                .replace(/<\/?s>/g, "")
+                .split("\n")[0]
+                .trim();
+
+              if (attempt === 0) {
+                botBubble.textContent = currentReply || "...";
+                scrollToBottom();
+              }
+            }
+          });
+
+          finalReply = currentReply;
+
+          if (finalReply && !recentReplies.includes(finalReply)) {
+            break;
+          }
+        }
+
+        if (!finalReply) {
+          finalReply = "전력 부족 삐빅 ㅋ";
+        }
+
+        botBubble.textContent = finalReply;
+
+        recentReplies.push(finalReply);
+
+        if (recentReplies.length > 3) {
+          recentReplies.shift();
+        }
+
+      } catch (e) {
+        botBubble.textContent = "감자 과열됨 ㅠㅠ";
+
+      } finally {
+        isGenerating = false;
+        userInput.disabled = false;
+        sendBtn.disabled = false;
+
+        scrollToBottom();
+      }
+    }
+
+    // 4. 빠른 질문 버튼
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = () => handleSend(btn.dataset.q);
+    });
+
+    // 5. 전송 버튼
+    sendBtn.addEventListener("click", () => handleSend());
+
+    // 6. 엔터키 전송
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleSend();
+      }
+    });
+  </script>
+</body>
+</html>
+
