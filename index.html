@@ -57,24 +57,41 @@
 </head>
 <body>
   <div class="app">
-    <div class="header">
+        <div class="header">
       <div class="title-wrap">
-        <span>🥔 감자봇</span>
+        <svg viewBox="0 0 120 120" width="28" height="28">
+          <circle cx="60" cy="60" r="56" fill="#ffecb3" stroke="#3e2723" stroke-width="6"/>
+          <ellipse cx="60" cy="68" rx="34" ry="27" fill="#d4a373" stroke="#3e2723" stroke-width="5"/>
+          <rect x="43" y="34" width="6" height="14" rx="2" fill="#e67e22" stroke="#3e2723" stroke-width="3"/>
+          <rect x="71" y="34" width="6" height="14" rx="2" fill="#95a5a6" stroke="#3e2723" stroke-width="3"/>
+          <path d="M46 34 C46 18, 74 18, 74 34" fill="none" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="62,15 55,26 61,26 58,36 67,24 61,24" fill="#ffca28" stroke="#3e2723" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="49" cy="65" r="3.5" fill="#3e2723"/>
+          <circle cx="71" cy="65" r="3.5" fill="#3e2723"/>
+          <path d="M55 74 Q60 77 65 74" fill="none" stroke="#3e2723" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span>감자봇</span>
         <span class="lv-badge">Lv.1 햇감자 (5.8MB)</span>
       </div>
       <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
     </div>
-
     <div class="status-bar" id="statusBar">
       <div id="statusText">감자 배터리 연결 중... (5.8MB 로딩)</div>
-      <div class="progress-wrap" id="progressWrap">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
+      <div class="progress-wrap" id="progressWrap"><div class="progress-fill" id="progressFill"></div></div>
     </div>
-
     <div class="chat-box" id="chatBox">
       <div class="msg-row bot">
-        <div class="avatar">🥔</div>
+        <div class="avatar">
+          <svg viewBox="0 0 120 120" width="32" height="32">
+            <ellipse cx="60" cy="68" rx="34" ry="27" fill="#d4a373" stroke="#3e2723" stroke-width="5"/>
+            <rect x="43" y="34" width="6" height="14" rx="2" fill="#e67e22" stroke="#3e2723" stroke-width="3"/>
+            <rect x="71" y="34" width="6" height="14" rx="2" fill="#95a5a6" stroke="#3e2723" stroke-width="3"/>
+            <path d="M46 34 C46 18, 74 18, 74 34" fill="none" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="49" cy="65" r="3.5" fill="#3e2723"/>
+            <circle cx="71" cy="65" r="3.5" fill="#3e2723"/>
+            <path d="M55 74 Q60 77 65 74" fill="none" stroke="#3e2723" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </div>
         <div class="bubble">어 ㅎㅇ 나 5.8메가짜리 감자 배터리로 돌아가는 중 ㅋ 말 걸어봐</div>
       </div>
     </div>
