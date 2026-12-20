@@ -1,11 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>감자봇 AI (5.8MB 초저전력)</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 120 120'><circle cx='60' cy='60' r='56' fill='%23ffecb3' stroke='%233e2723' stroke-width='6'/><ellipse cx='60' cy='68' rx='34' ry='27' fill='%23d4a373' stroke='%233e2723' stroke-width='5'/><rect x='43' y='34' width='6' height='14' fill='%23e67e22' stroke='%233e2723' stroke-width='3'/><rect x='71' y='34' width='6' height='14' fill='%2395a5a6' stroke='%233e2723' stroke-width='3'/><path d='M46 34 C46 18, 74 18, 74 34' fill='none' stroke='%23e74c3c' stroke-width='4'/><circle cx='49' cy='65' r='3.5' fill='%233e2723'/><circle cx='71' cy='65' r='3.5' fill='%233e2723'/><path d='M55 74 Q60 77 65 74' fill='none' stroke='%233e2723' stroke-width='3.5'/></svg>" />
+  <title>감자봇 AI (5.8MB 초저전력)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org' viewBox='0 0 120 120'><circle cx='60' cy='60' r='56' fill='%23ffecb3' stroke='%233e2723' stroke-width='6'/><ellipse cx='60' cy='68' rx='34' ry='27' fill='%23d4a373' stroke='%233e2723' stroke-width='5'/><rect x='43' y='34' width='6' height='14' fill='%23e67e22' stroke='%233e2723' stroke-width='3'/><rect x='71' y='34' width='6' height='14' fill='%2395a5a6' stroke='%233e2723' stroke-width='3'/><path d='M46 34 C46 18, 74 18, 74 34' fill='none' stroke='%23e74c3c' stroke-width='4'/><circle cx='49' cy='65' r='3.5' fill='%233e2723'/><circle cx='71' cy='65' r='3.5' fill='%233e2723'/><path d='M55 74 Q60 77 65 74' fill='none' stroke='%233e2723' stroke-width='3.5'/></svg>" />
+
   <script>
     if (location.protocol === "http:" && location.hostname !== "localhost") {
       location.replace("https:" + location.href.substring(location.protocol.length));
@@ -18,6 +18,7 @@
       ENTRY_A: "entry.469322690"
     };
   </script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
     body { background: #ede6d6; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
@@ -53,14 +54,15 @@
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .btn-cancel { background: #efebe9; color: #5d4037; border: none; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
     .btn-submit { background: #ffca28; color: #3e2723; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; }
-        .chat-box.select-mode .msg-row { cursor: pointer; opacity: 0.55; transition: all 0.15s; }
+    .chat-box.select-mode .msg-row { cursor: pointer; opacity: 0.55; transition: all 0.15s; }
     .chat-box.select-mode .msg-row.selected { opacity: 1; transform: scale(1.01); }
     .chat-box.select-mode .msg-row.selected .bubble { outline: 3px solid #e65100; }
   </style>
 </head>
+
 <body>
   <div class="app">
-        <div class="header">
+    <div class="header">
       <div class="title-wrap">
         <svg viewBox="0 0 120 120" width="28" height="28">
           <circle cx="60" cy="60" r="56" fill="#ffecb3" stroke="#3e2723" stroke-width="6"/>
@@ -75,14 +77,21 @@
         </svg>
         <span>감자봇</span>
         <span class="lv-badge">Lv.1 햇감자 (5.8MB)</span>
-            <div class="header-btns" style="display:flex; gap:6px;">
-      <button class="teach-open-btn" id="shotModeBtn" style="background:#fff8e7;">📸 짤 굽기</button>
-      <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
+      </div>
+
+      <div class="header-btns" style="display:flex; gap:6px;">
+        <button class="teach-open-btn" id="shotModeBtn" style="background:#fff8e7;">📸 짤 굽기</button>
+        <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
+      </div>
     </div>
+
     <div class="status-bar" id="statusBar">
       <div id="statusText">감자 배터리 연결 중... (5.8MB 로딩)</div>
-      <div class="progress-wrap" id="progressWrap"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
     </div>
+
     <div class="chat-box" id="chatBox">
       <div class="msg-row bot">
         <div class="avatar">
@@ -111,7 +120,8 @@
       <input type="text" id="userInput" placeholder="짧게 말 걸어봐..." disabled autocomplete="off" />
       <button class="send" id="sendBtn" disabled>전송</button>
     </div>
-            <div id="shotBar" style="display:none; background:#3e2723; color:#fff8e7; padding:10px 14px; justify-content:space-between; align-items:center; font-size:13px;">
+
+    <div id="shotBar" style="display:none; background:#3e2723; color:#fff8e7; padding:10px 14px; justify-content:space-between; align-items:center; font-size:13px;">
       <span id="shotCountText">캡처할 말풍선을 터치하세요 (0개)</span>
       <div style="display:flex; gap:6px;">
         <button id="cancelShotBtn" style="background:#6d4c41; color:#fff; border:none; padding:6px 12px; border-radius:12px; font-weight:700;">취소</button>
@@ -175,20 +185,24 @@
       });
     }
 
-        function addBubble(role, text) {
+    function addBubble(role, text) {
       const row = document.createElement("div");
       row.className = `msg-row ${role}`;
+
       if (role === "bot") {
         const av = document.createElement("div");
         av.className = "avatar";
         av.innerHTML = `<svg viewBox="0 0 120 120" width="32" height="32"><ellipse cx="60" cy="68" rx="34" ry="27" fill="#d4a373" stroke="#3e2723" stroke-width="5"/><rect x="43" y="34" width="6" height="14" rx="2" fill="#e67e22" stroke="#3e2723" stroke-width="3"/><rect x="71" y="34" width="6" height="14" rx="2" fill="#95a5a6" stroke="#3e2723" stroke-width="3"/><path d="M46 34 C46 18, 74 18, 74 34" fill="none" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="65" r="3.5" fill="#3e2723"/><circle cx="71" cy="65" r="3.5" fill="#3e2723"/><path d="M55 74 Q60 77 65 74" fill="none" stroke="#3e2723" stroke-width="3.5" stroke-linecap="round"/></svg>`;
         row.appendChild(av);
       }
+
       const bubble = document.createElement("div");
-      bubble.className = "bubble"; bubble.textContent = text;
+      bubble.className = "bubble";
+      bubble.textContent = text;
       row.appendChild(bubble);
       chatBox.appendChild(row);
       scrollToBottom();
+
       return bubble;
     }
 
@@ -468,7 +482,8 @@
         handleSend();
       }
     });
-        // =========================================================================
+
+    // =========================================================================
     // [📸 짤 굽기] 선택 영역 고화질 이미지 생성 & 저장/공유 기능
     // =========================================================================
     const shotModeBtn = document.getElementById("shotModeBtn");
@@ -485,9 +500,11 @@
       shotBar.style.display = isSelectMode ? "flex" : "none";
       document.querySelector(".input-area").style.display = isSelectMode ? "none" : "flex";
       document.getElementById("quickChips").style.display = isSelectMode ? "none" : "flex";
+
       if (!isSelectMode) {
         document.querySelectorAll(".msg-row.selected").forEach(el => el.classList.remove("selected"));
       }
+
       updateShotCount();
     }
 
@@ -498,7 +515,9 @@
 
     chatBox.addEventListener("click", (e) => {
       if (!isSelectMode) return;
+
       const row = e.target.closest(".msg-row");
+
       if (row) {
         row.classList.toggle("selected");
         updateShotCount();
@@ -507,11 +526,14 @@
 
     shotModeBtn.onclick = () => toggleSelectMode();
     document.getElementById("cancelShotBtn").onclick = () => toggleSelectMode(false);
-    document.getElementById("closeShotModalBtn").onclick = () => { shotModal.style.display = "none"; };
+    document.getElementById("closeShotModalBtn").onclick = () => {
+      shotModal.style.display = "none";
+    };
 
     function wrapTextLines(ctx, text, maxWidth) {
       const lines = [];
       let line = "";
+
       for (const ch of text) {
         if (ctx.measureText(line + ch).width > maxWidth) {
           lines.push(line);
@@ -520,13 +542,18 @@
           line += ch;
         }
       }
+
       if (line) lines.push(line);
+
       return lines;
     }
 
     document.getElementById("makeShotBtn").onclick = () => {
       const selectedRows = Array.from(document.querySelectorAll(".msg-row.selected"));
-      if (selectedRows.length === 0) return alert("캡처할 말풍선을 최소 1개 이상 선택해 주세요!");
+
+      if (selectedRows.length === 0) {
+        return alert("캡처할 말풍선을 최소 1개 이상 선택해 주세요!");
+      }
 
       const items = selectedRows.map(row => ({
         role: row.classList.contains("user") ? "user" : "bot",
@@ -545,13 +572,17 @@
 
       // 전체 높이 사전 계산
       let totalH = 74; // 상단 헤더 높이
+
       const layout = items.map(item => {
         const lines = wrapTextLines(ctx, item.text, maxBubbleW - 28);
         const boxW = Math.min(maxBubbleW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28);
         const boxH = lines.length * 22 + 18;
+
         totalH += boxH + 14;
+
         return { ...item, lines, boxW, boxH };
       });
+
       totalH += 42; // 하단 워터마크 높이
 
       canvas.width = W * scale;
@@ -572,6 +603,7 @@
       // 3. 말풍선 그리기
       let y = 70;
       ctx.font = font;
+
       for (const b of layout) {
         const isUser = b.role === "user";
         const x = isUser ? (W - pad - b.boxW) : pad;
@@ -580,6 +612,7 @@
         ctx.beginPath();
         ctx.roundRect(x, y, b.boxW, b.boxH, 14);
         ctx.fill();
+
         if (!isUser) {
           ctx.strokeStyle = "#e0d4be";
           ctx.lineWidth = 1;
@@ -587,9 +620,11 @@
         }
 
         ctx.fillStyle = "#3e2723";
+
         b.lines.forEach((line, idx) => {
           ctx.fillText(line, x + 14, y + 23 + idx * 22);
         });
+
         y += b.boxH + 14;
       }
 
@@ -610,6 +645,7 @@
     // 갤러리 저장 버튼
     document.getElementById("saveShotBtn").onclick = () => {
       if (!currentShotBlob) return;
+
       const a = document.createElement("a");
       a.href = URL.createObjectURL(currentShotBlob);
       a.download = `감자봇_${Date.now()}.png`;
@@ -619,7 +655,9 @@
     // 스마트폰 기본 공유(카톡/인스타 등) 버튼
     document.getElementById("shareShotBtn").onclick = async () => {
       if (!currentShotBlob) return;
+
       const file = new File([currentShotBlob], "potato-chat.png", { type: "image/png" });
+
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
@@ -635,4 +673,3 @@
   </script>
 </body>
 </html>
-
