@@ -57,6 +57,12 @@
     .chat-box.select-mode .msg-row { cursor: pointer; opacity: 0.55; transition: all 0.15s; }
     .chat-box.select-mode .msg-row.selected { opacity: 1; transform: scale(1.01); }
     .chat-box.select-mode .msg-row.selected .bubble { outline: 3px solid #e65100; }
+        /* 가로 줄 전체 터치 선택 지원 */
+    .msg-row { max-width: 100%; width: 100%; padding: 3px 4px; border-radius: 14px; }
+    .msg-row .bubble { max-width: 78%; }
+    .chat-box.select-mode .msg-row { cursor: pointer; opacity: 0.55; transition: all 0.15s; }
+    .chat-box.select-mode .msg-row.selected { opacity: 1; background: rgba(255, 202, 40, 0.22); }
+    .chat-box.select-mode .msg-row.selected .bubble { outline: 2.5px solid #e65100; }
   </style>
 </head>
 
@@ -79,10 +85,11 @@
         <span class="lv-badge">Lv.1 햇감자 (5.8MB)</span>
       </div>
 
-      <div class="header-btns" style="display:flex; gap:6px;">
-        <button class="teach-open-btn" id="shotModeBtn" style="background:#fff8e7;">📸 짤 굽기</button>
-        <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
-      </div>
+          <div class="header-btns" style="display:flex; gap:5px;">
+      <button class="teach-open-btn" id="clearChatBtn" style="background:#5d4037; color:#fff8e7;" title="대화 비우기">🗑️</button>
+      <button class="teach-open-btn" id="shotModeBtn" style="background:#fff8e7;">📸 짤 굽기</button>
+      <button class="teach-open-btn" id="openTeachBtn">💧 물주기</button>
+    </div>
     </div>
 
     <div class="status-bar" id="statusBar">
@@ -161,16 +168,18 @@
 
   <script type="module">
     const { MODEL_URL, GOOGLE_FORM_ID, ENTRY_Q, ENTRY_A } = window.APP_CONFIG;
+    const hexToStr = (h) => h.match(/.{1,2}/g).map(b => String.fromCharCode(parseInt(b, 16))).join("");
 
-    const hexToStr = (h) =>
-      h.match(/.{1,2}/g).map(b => String.fromCharCode(parseInt(b, 16))).join("");
+    // 오프라인 모드 지원용 서비스 워커 등록 (온라인 시 항상 최신본 우선)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     const WLLAMA_CDN = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f696e6465782e6a73");
     const WASM_SINGLE = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f73696e676c652d7468726561642f776c6c616d612e7761736d");
     const WASM_MULTI = hexToStr("68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f40776c6c616d612f776c6c616d6140322e332e322f65736d2f6d756c74692d7468726561642f776c6c616d612e7761736d");
 
     const { Wllama } = await import(WLLAMA_CDN);
-
     const statusBar = document.getElementById("statusBar");
     const statusText = document.getElementById("statusText");
     const progressWrap = document.getElementById("progressWrap");
@@ -185,17 +194,23 @@
       });
     }
 
-    function addBubble(role, text) {
+    // 대화 내역 로컬 저장소
+    let chatLogs = JSON.parse(localStorage.getItem("potato_chat_logs") || "[]");
+
+    function saveChatLogs() {
+      if (chatLogs.length > 100) chatLogs = chatLogs.slice(-100);
+      localStorage.setItem("potato_chat_logs", JSON.stringify(chatLogs));
+    }
+
+    function addBubble(role, text, shouldSave = true) {
       const row = document.createElement("div");
       row.className = `msg-row ${role}`;
-
       if (role === "bot") {
         const av = document.createElement("div");
         av.className = "avatar";
         av.innerHTML = `<svg viewBox="0 0 120 120" width="32" height="32"><ellipse cx="60" cy="68" rx="34" ry="27" fill="#d4a373" stroke="#3e2723" stroke-width="5"/><rect x="43" y="34" width="6" height="14" rx="2" fill="#e67e22" stroke="#3e2723" stroke-width="3"/><rect x="71" y="34" width="6" height="14" rx="2" fill="#95a5a6" stroke="#3e2723" stroke-width="3"/><path d="M46 34 C46 18, 74 18, 74 34" fill="none" stroke="#e74c3c" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="65" r="3.5" fill="#3e2723"/><circle cx="71" cy="65" r="3.5" fill="#3e2723"/><path d="M55 74 Q60 77 65 74" fill="none" stroke="#3e2723" stroke-width="3.5" stroke-linecap="round"/></svg>`;
         row.appendChild(av);
       }
-
       const bubble = document.createElement("div");
       bubble.className = "bubble";
       bubble.textContent = text;
@@ -203,12 +218,30 @@
       chatBox.appendChild(row);
       scrollToBottom();
 
+      if (shouldSave && text !== "...") {
+        chatLogs.push({ role, text });
+        saveChatLogs();
+      }
       return bubble;
     }
 
+    // 접속 시 기존 대화 기록 복원
+    if (chatLogs.length > 0) {
+      chatLogs.forEach(item => addBubble(item.role, item.text, false));
+    }
+
+    // 대화 비우기 버튼
+    document.getElementById("clearChatBtn").onclick = () => {
+      if (!confirm("지금까지 나눈 대화 기록을 싹 지울까요?")) return;
+      chatLogs = [];
+      localStorage.removeItem("potato_chat_logs");
+      while (chatBox.children.length > 1) {
+        chatBox.removeChild(chatBox.lastChild);
+      }
+    };
+
     // 1. 내 폰 즉시 기억 저장소 + 30가지 추천 주제 + Google Forms 전송
     const localMemory = JSON.parse(localStorage.getItem("potato_mem") || "{}");
-
     const topics = [
       ["오늘 급식 맛없음", "감자나 구워먹어라 ㅋ"],
       ["시험 망쳤어", "전선 뽑고 자러 가자 삐빅"],
@@ -247,189 +280,102 @@
     const teachA = document.getElementById("teachA");
     const honeypot = document.getElementById("honeypot");
     const submitTeachBtn = document.getElementById("submitTeachBtn");
-
     let lastTeachTime = 0;
 
-    document.getElementById("openTeachBtn").onclick = () => {
-      teachModal.style.display = "flex";
-    };
-
-    document.getElementById("closeTeachBtn").onclick = () => {
-      teachModal.style.display = "none";
-    };
-
+    document.getElementById("openTeachBtn").onclick = () => { teachModal.style.display = "flex"; };
+    document.getElementById("closeTeachBtn").onclick = () => { teachModal.style.display = "none"; };
     document.getElementById("randomTopicBtn").onclick = () => {
       const [rq, ra] = topics[Math.floor(Math.random() * topics.length)];
-
       teachQ.placeholder = `예: ${rq}`;
       teachA.placeholder = `예: ${ra}`;
-
-      document.getElementById("topicHint").textContent =
-        `추천 상황: "${rq}" 라고 물어보면 뭐라고 할까요?`;
+      document.getElementById("topicHint").textContent = `추천 상황: "${rq}" 라고 물어보면 뭐라고 할까요?`;
     };
 
     submitTeachBtn.onclick = async () => {
-      if (honeypot.value !== "") {
-        teachModal.style.display = "none";
-        return;
-      }
-
-      const q = teachQ.value.trim();
-      const a = teachA.value.trim();
-
-      if (!q || !a) {
-        return alert("질문과 대답을 모두 입력해 주세요!");
-      }
-
-      if (!/[가-힣]/.test(q) || !/[가-힣]/.test(a)) {
-        return alert("자음이나 기호만으로는 가르칠 수 없어요!");
-      }
-
+      if (honeypot.value !== "") { teachModal.style.display = "none"; return; }
+      const q = teachQ.value.trim(), a = teachA.value.trim();
+      if (!q || !a) return alert("질문과 대답을 모두 입력해 주세요!");
+      if (!/[가-힣]/.test(q) || !/[가-힣]/.test(a)) return alert("자음이나 기호만으로는 가르칠 수 없어요!");
       if (Date.now() - lastTeachTime < 2000) return;
 
       localMemory[q.replace(/\s+/g, "")] = a;
       localStorage.setItem("potato_mem", JSON.stringify(localMemory));
 
-      submitTeachBtn.disabled = true;
-      submitTeachBtn.textContent = "물 주는 중...";
-
+      submitTeachBtn.disabled = true; submitTeachBtn.textContent = "물 주는 중...";
       try {
         const formBase = hexToStr("68747470733a2f2f646f63732e676f6f676c652e636f6d2f666f726d732f642f652f");
-
         const fd = new FormData();
-        fd.append(ENTRY_Q, q);
-        fd.append(ENTRY_A, a);
+        fd.append(ENTRY_Q, q); fd.append(ENTRY_A, a);
+        await fetch(`${formBase}${GOOGLE_FORM_ID}/formResponse`, { method: "POST", mode: "no-cors", body: fd });
 
-        await fetch(`${formBase}${GOOGLE_FORM_ID}/formResponse`, {
-          method: "POST",
-          mode: "no-cors",
-          body: fd
-        });
-
-        lastTeachTime = Date.now();
-        teachQ.value = "";
-        teachA.value = "";
-        teachModal.style.display = "none";
-
+        lastTeachTime = Date.now(); teachQ.value = ""; teachA.value = ""; teachModal.style.display = "none";
         addBubble("bot", `꿀꺽 💧 ("${q}" -> "${a}") 내 폰엔 바로 외웠고 일요일에 전체 진화함 ㅋ`);
-
       } catch {
         teachModal.style.display = "none";
-
         addBubble("bot", `일단 내 폰 기억장치엔 저장됨 ㅋ ("${q}" -> "${a}")`);
-
       } finally {
-        submitTeachBtn.disabled = false;
-        submitTeachBtn.textContent = "물주기 완료";
+        submitTeachBtn.disabled = false; submitTeachBtn.textContent = "물주기 완료";
       }
     };
 
     // 2. 5.8MB 감자봇 GGUF 브라우저 구동
-    let wllama;
-    let isGenerating = false;
-    let recentReplies = [];
-
+    let wllama, isGenerating = false, recentReplies = [];
     try {
-      wllama = new Wllama({
-        "single-thread/wllama.wasm": WASM_SINGLE,
-        "multi-thread/wllama.wasm": WASM_MULTI
-      });
-
+      wllama = new Wllama({ "single-thread/wllama.wasm": WASM_SINGLE, "multi-thread/wllama.wasm": WASM_MULTI });
       progressWrap.style.display = "block";
-
       const fullModelUrl = new URL(MODEL_URL, window.location.href).href;
-
       await wllama.loadModelFromUrl(fullModelUrl, {
         n_ctx: 128,
-
-        n_threads: navigator.hardwareConcurrency
-          ? Math.min(4, navigator.hardwareConcurrency)
-          : 2,
-
+        n_threads: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
         progressCallback: ({ loaded, total }) => {
           if (total > 0) {
             const pct = Math.round((loaded / total) * 100);
-
             progressFill.style.width = pct + "%";
             statusText.textContent = `감자 배터리 충전 중... ${pct}%`;
           }
         }
       });
-
       statusBar.style.display = "none";
-      userInput.disabled = false;
-      sendBtn.disabled = false;
-
+      userInput.disabled = false; sendBtn.disabled = false;
     } catch (err) {
       statusText.textContent = "배터리 연결 실패: " + err.message;
     }
 
-    // 3. 메시지 처리 및 답변 생성
     async function handleSend(customText) {
-      const text = (
-        typeof customText === "string"
-          ? customText
-          : userInput.value
-      ).trim();
-
+      const text = (typeof customText === "string" ? customText : userInput.value).trim();
       if (!text || isGenerating) return;
-
       isGenerating = true;
       userInput.value = "";
-
-      // 모바일 가상 키보드 닫기
       userInput.blur();
-
       userInput.disabled = true;
       sendBtn.disabled = true;
 
-      addBubble("user", text);
-
+      addBubble("user", text, true);
       const normQ = text.replace(/\s+/g, "");
 
-      // 가르친 답변이 있으면 즉시 대답
       if (localMemory[normQ]) {
         setTimeout(() => {
-          addBubble("bot", localMemory[normQ]);
-
-          isGenerating = false;
-          userInput.disabled = false;
-          sendBtn.disabled = false;
-
+          addBubble("bot", localMemory[normQ], true);
+          isGenerating = false; userInput.disabled = false; sendBtn.disabled = false;
           scrollToBottom();
         }, 150);
-
         return;
       }
 
-      const botBubble = addBubble("bot", "...");
+      const botBubble = addBubble("bot", "...", false);
       let finalReply = "";
 
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           let currentReply = "";
-
           const dynamicTemp = 0.65 + (attempt * 0.2);
 
           await wllama.createCompletion(`<s>Q:${text}\nA:`, {
             nPredict: 25,
-
-            sampling: {
-              temp: dynamicTemp,
-              top_k: 35,
-              top_p: 0.9,
-              penalty_repeat: 1.2,
-              penalty_last_n: 32
-            },
-
+            sampling: { temp: dynamicTemp, top_k: 35, top_p: 0.9, penalty_repeat: 1.2, penalty_last_n: 32 },
             stopTokens: ["</s>", "\n", "Q:"],
-
             onNewToken: (t, p, cur) => {
-              currentReply = cur
-                .replace(/<\/?s>/g, "")
-                .split("\n")[0]
-                .trim();
-
+              currentReply = cur.replace(/<\/?s>/g, "").split("\n")[0].trim();
               if (attempt === 0) {
                 botBubble.textContent = currentReply || "...";
                 scrollToBottom();
@@ -438,24 +384,18 @@
           });
 
           finalReply = currentReply;
-
-          if (finalReply && !recentReplies.includes(finalReply)) {
-            break;
-          }
+          if (finalReply && !recentReplies.includes(finalReply)) break;
         }
 
-        if (!finalReply) {
-          finalReply = "전력 부족 삐빅 ㅋ";
-        }
-
+        if (!finalReply) finalReply = "전력 부족 삐빅 ㅋ";
         botBubble.textContent = finalReply;
 
+        // 완성된 대답만 로컬 기록에 저장
+        chatLogs.push({ role: "bot", text: finalReply });
+        saveChatLogs();
+
         recentReplies.push(finalReply);
-
-        if (recentReplies.length > 3) {
-          recentReplies.shift();
-        }
-
+        if (recentReplies.length > 3) recentReplies.shift();
       } catch (e) {
         botBubble.textContent = "감자 과열됨 ㅠㅠ";
 
