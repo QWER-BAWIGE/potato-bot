@@ -53,6 +53,9 @@
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .btn-cancel { background: #efebe9; color: #5d4037; border: none; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
     .btn-submit { background: #ffca28; color: #3e2723; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+        .chat-box.select-mode .msg-row { cursor: pointer; opacity: 0.55; transition: all 0.15s; }
+    .chat-box.select-mode .msg-row.selected { opacity: 1; transform: scale(1.01); }
+    .chat-box.select-mode .msg-row.selected .bubble { outline: 3px solid #e65100; }
   </style>
 </head>
 <body>
@@ -72,7 +75,8 @@
         </svg>
         <span>감자봇</span>
         <span class="lv-badge">Lv.1 햇감자 (5.8MB)</span>
-      </div>
+          <div class="header-btns" style="display:flex; gap:6px;">
+      <button class="teach-open-btn" id="shotModeBtn" style="background:#fff8e7;">📸 짤 굽기</button>
       <button class="teach-open-btn" id="openTeachBtn">💧 감자 물주기</button>
     </div>
     <div class="status-bar" id="statusBar">
@@ -106,6 +110,25 @@
     <div class="input-area">
       <input type="text" id="userInput" placeholder="짧게 말 걸어봐..." disabled autocomplete="off" />
       <button class="send" id="sendBtn" disabled>전송</button>
+    </div>
+            <div id="shotBar" style="display:none; background:#3e2723; color:#fff8e7; padding:10px 14px; justify-content:space-between; align-items:center; font-size:13px;">
+      <span id="shotCountText">캡처할 말풍선을 터치하세요 (0개)</span>
+      <div style="display:flex; gap:6px;">
+        <button id="cancelShotBtn" style="background:#6d4c41; color:#fff; border:none; padding:6px 12px; border-radius:12px; font-weight:700;">취소</button>
+        <button id="makeShotBtn" style="background:#ffca28; color:#3e2723; border:none; padding:6px 14px; border-radius:12px; font-weight:800;">생성하기</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="shotModal">
+      <div class="modal" style="max-width:380px; text-align:center;">
+        <h3>📸 감자봇 대화 짤 완성!</h3>
+        <img id="shotPreviewImg" style="width:100%; max-height:55dvh; object-fit:contain; border-radius:12px; border:1px solid #e0d4be;" />
+        <div class="modal-actions" style="justify-content:center; width:100%;">
+          <button class="btn-cancel" id="closeShotModalBtn">닫기</button>
+          <button class="btn-submit" id="saveShotBtn" style="background:#fff; border:1px solid #3e2723;">💾 저장</button>
+          <button class="btn-submit" id="shareShotBtn">📤 카톡/공유</button>
+        </div>
+      </div>
     </div>
 
     <div class="modal-bg" id="teachModal">
@@ -445,6 +468,170 @@
         handleSend();
       }
     });
+        // =========================================================================
+    // [📸 짤 굽기] 선택 영역 고화질 이미지 생성 & 저장/공유 기능
+    // =========================================================================
+    const shotModeBtn = document.getElementById("shotModeBtn");
+    const shotBar = document.getElementById("shotBar");
+    const shotCountText = document.getElementById("shotCountText");
+    const shotModal = document.getElementById("shotModal");
+    const shotPreviewImg = document.getElementById("shotPreviewImg");
+    let isSelectMode = false;
+    let currentShotBlob = null;
+
+    function toggleSelectMode(forceState) {
+      isSelectMode = typeof forceState === "boolean" ? forceState : !isSelectMode;
+      chatBox.classList.toggle("select-mode", isSelectMode);
+      shotBar.style.display = isSelectMode ? "flex" : "none";
+      document.querySelector(".input-area").style.display = isSelectMode ? "none" : "flex";
+      document.getElementById("quickChips").style.display = isSelectMode ? "none" : "flex";
+      if (!isSelectMode) {
+        document.querySelectorAll(".msg-row.selected").forEach(el => el.classList.remove("selected"));
+      }
+      updateShotCount();
+    }
+
+    function updateShotCount() {
+      const cnt = document.querySelectorAll(".msg-row.selected").length;
+      shotCountText.textContent = `캡처할 말풍선 터치 (${cnt}개 선택됨)`;
+    }
+
+    chatBox.addEventListener("click", (e) => {
+      if (!isSelectMode) return;
+      const row = e.target.closest(".msg-row");
+      if (row) {
+        row.classList.toggle("selected");
+        updateShotCount();
+      }
+    });
+
+    shotModeBtn.onclick = () => toggleSelectMode();
+    document.getElementById("cancelShotBtn").onclick = () => toggleSelectMode(false);
+    document.getElementById("closeShotModalBtn").onclick = () => { shotModal.style.display = "none"; };
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const lines = [];
+      let line = "";
+      for (const ch of text) {
+        if (ctx.measureText(line + ch).width > maxWidth) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line += ch;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    document.getElementById("makeShotBtn").onclick = () => {
+      const selectedRows = Array.from(document.querySelectorAll(".msg-row.selected"));
+      if (selectedRows.length === 0) return alert("캡처할 말풍선을 최소 1개 이상 선택해 주세요!");
+
+      const items = selectedRows.map(row => ({
+        role: row.classList.contains("user") ? "user" : "bot",
+        text: row.querySelector(".bubble").textContent
+      }));
+
+      const scale = 2; // 고해상도 선명도
+      const W = 420;
+      const pad = 20;
+      const maxBubbleW = 280;
+      const font = "600 15px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif";
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.font = font;
+
+      // 전체 높이 사전 계산
+      let totalH = 74; // 상단 헤더 높이
+      const layout = items.map(item => {
+        const lines = wrapTextLines(ctx, item.text, maxBubbleW - 28);
+        const boxW = Math.min(maxBubbleW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28);
+        const boxH = lines.length * 22 + 18;
+        totalH += boxH + 14;
+        return { ...item, lines, boxW, boxH };
+      });
+      totalH += 42; // 하단 워터마크 높이
+
+      canvas.width = W * scale;
+      canvas.height = totalH * scale;
+      ctx.scale(scale, scale);
+
+      // 1. 크림 배경
+      ctx.fillStyle = "#fdf8f0";
+      ctx.fillRect(0, 0, W, totalH);
+
+      // 2. 상단 타이틀 바
+      ctx.fillStyle = "#3e2723";
+      ctx.fillRect(0, 0, W, 54);
+      ctx.fillStyle = "#ffca28";
+      ctx.font = "800 16px -apple-system, sans-serif";
+      ctx.fillText("🥔 감자봇 AI (Lv.1 햇감자)", 18, 33);
+
+      // 3. 말풍선 그리기
+      let y = 70;
+      ctx.font = font;
+      for (const b of layout) {
+        const isUser = b.role === "user";
+        const x = isUser ? (W - pad - b.boxW) : pad;
+
+        ctx.fillStyle = isUser ? "#ffca28" : "#ffffff";
+        ctx.beginPath();
+        ctx.roundRect(x, y, b.boxW, b.boxH, 14);
+        ctx.fill();
+        if (!isUser) {
+          ctx.strokeStyle = "#e0d4be";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#3e2723";
+        b.lines.forEach((line, idx) => {
+          ctx.fillText(line, x + 14, y + 23 + idx * 22);
+        });
+        y += b.boxH + 14;
+      }
+
+      // 4. 하단 사이트 홍보 워터마크
+      ctx.fillStyle = "#8d6e63";
+      ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("전선 꽂힌 5.8MB 초저전력 AI • potato.px.n-e.kr", W / 2, totalH - 16);
+
+      canvas.toBlob((blob) => {
+        currentShotBlob = blob;
+        shotPreviewImg.src = URL.createObjectURL(blob);
+        shotModal.style.display = "flex";
+        toggleSelectMode(false);
+      }, "image/png");
+    };
+
+    // 갤러리 저장 버튼
+    document.getElementById("saveShotBtn").onclick = () => {
+      if (!currentShotBlob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(currentShotBlob);
+      a.download = `감자봇_${Date.now()}.png`;
+      a.click();
+    };
+
+    // 스마트폰 기본 공유(카톡/인스타 등) 버튼
+    document.getElementById("shareShotBtn").onclick = async () => {
+      if (!currentShotBlob) return;
+      const file = new File([currentShotBlob], "potato-chat.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "감자봇 대화 짤",
+            text: "5.8MB 감자 AI랑 대화해봄 ㅋ https://n-e.kr"
+          });
+        } catch {}
+      } else {
+        alert("이 브라우저에서는 바로 공유를 지원하지 않아 저장 버튼을 눌러주세요!");
+      }
+    };
   </script>
 </body>
 </html>
